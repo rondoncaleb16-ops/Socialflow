@@ -1,0 +1,6 @@
+{
+  "name": "SocialFlow",
+  "description": "App pública para publicar en redes sociales con planes por usuario, acceso ilimitado de administrador y enlaces a apps y bots.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

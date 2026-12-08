@@ -1,0 +1,231 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email == 'rondoncaleb16@gmail.com' &&
+        request.auth.token.email_verified == true;
+    }
+
+    function isValidUserAccount(data) {
+      return data.userId is string &&
+        isValidId(data.userId) &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 80 &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 200)) &&
+        data.planTier is string &&
+        data.planTier in ['FREE', 'PRO', 'AGENCY', 'OWNER_UNLIMITED'] &&
+        data.postsUsedThisMonth is int &&
+        data.postsUsedThisMonth >= 0 &&
+        data.postsUsedThisMonth <= 1000000 &&
+        data.bonusCredits is int &&
+        data.bonusCredits >= 0 &&
+        data.bonusCredits <= 100000;
+    }
+
+    function isValidSocialPost(data) {
+      return data.userId is string &&
+        isValidId(data.userId) &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 80 &&
+        data.caption is string &&
+        data.caption.size() <= 5000 &&
+        data.hashtags is string &&
+        data.hashtags.size() <= 500 &&
+        data.networks is list &&
+        data.networks.size() >= 1 &&
+        data.networks.size() <= 8 &&
+        data.networks[0] is string &&
+        (!('attachedImagePath' in data) || (data.attachedImagePath is string && data.attachedImagePath.size() <= 500)) &&
+        (!('attachedLinkUrl' in data) || (data.attachedLinkUrl is string && data.attachedLinkUrl.size() <= 500)) &&
+        data.status is string &&
+        data.status in ['PUBLISHED', 'DRAFT'];
+    }
+
+    function isValidAppBotLink(data) {
+      return data.ownerId is string &&
+        isValidId(data.ownerId) &&
+        data.name is string &&
+        data.name.size() >= 1 &&
+        data.name.size() <= 80 &&
+        data.description is string &&
+        data.description.size() <= 300 &&
+        data.url is string &&
+        data.url.size() >= 5 &&
+        data.url.size() <= 500 &&
+        data.category is string &&
+        data.category in ['BOT', 'APP', 'WEB'] &&
+        data.featured is bool &&
+        data.active is bool;
+    }
+
+    function isValidCryptoPayment(data) {
+      return data.userId is string &&
+        isValidId(data.userId) &&
+        data.invoiceId is int &&
+        data.invoiceId > 0 &&
+        data.itemId is string &&
+        data.itemId.size() >= 1 &&
+        data.itemId.size() <= 40 &&
+        data.asset is string &&
+        data.asset in ['USDT', 'TON', 'USDC'] &&
+        data.amount is string &&
+        data.amount.size() >= 1 &&
+        data.amount.size() <= 20 &&
+        data.status is string &&
+        data.status == 'paid';
+    }
+
+    // 1. User accounts and plans (PII strictly isolated to owner or verified admin)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll(['userId', 'displayName', 'planTier', 'postsUsedThisMonth', 'bonusCredits', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'email', 'displayName', 'planTier', 'postsUsedThisMonth', 'bonusCredits', 'createdAt', 'updatedAt']) &&
+        incoming().createdAt is timestamp &&
+        incoming().createdAt <= request.time &&
+        incoming().updatedAt is timestamp &&
+        incoming().updatedAt <= request.time &&
+        isValidUserAccount(incoming()) &&
+        (isAdmin() || (incoming().planTier == 'FREE' && incoming().postsUsedThisMonth == 0 && incoming().bonusCredits == 0));
+
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidUserAccount(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt is timestamp &&
+        incoming().updatedAt <= request.time &&
+        (
+          isAdmin() ||
+          (
+            isOwner(userId) &&
+            incoming().planTier in ['FREE', 'PRO', 'AGENCY'] &&
+            (
+              (incoming().diff(existing()).affectedKeys().hasOnly(['postsUsedThisMonth', 'updatedAt']) &&
+               incoming().postsUsedThisMonth == existing().postsUsedThisMonth + 1) ||
+              (incoming().diff(existing()).affectedKeys().hasOnly(['planTier', 'updatedAt'])) ||
+              (incoming().diff(existing()).affectedKeys().hasOnly(['bonusCredits', 'updatedAt']) &&
+               incoming().bonusCredits > existing().bonusCredits) ||
+              (incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']))
+            )
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(userId);
+
+      // 2. Private user posts and drafts
+      match /posts/{postId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(postId) && isOwner(userId);
+        allow list: if isSignedIn() && isValidId(userId) && isOwner(userId);
+
+        allow create: if isSignedIn() &&
+          isValidId(userId) &&
+          isValidId(postId) &&
+          isOwner(userId) &&
+          incoming().userId == request.auth.uid &&
+          incoming().keys().hasAll(['userId', 'title', 'caption', 'hashtags', 'networks', 'status', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'caption', 'hashtags', 'networks', 'attachedImagePath', 'attachedLinkUrl', 'status', 'createdAt', 'updatedAt']) &&
+          incoming().createdAt is timestamp &&
+          incoming().createdAt <= request.time &&
+          incoming().updatedAt is timestamp &&
+          incoming().updatedAt <= request.time &&
+          isValidSocialPost(incoming());
+
+        allow update: if isSignedIn() &&
+          isValidId(userId) &&
+          isValidId(postId) &&
+          isOwner(userId) &&
+          isValidSocialPost(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt is timestamp &&
+          incoming().updatedAt <= request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'caption', 'hashtags', 'networks', 'attachedImagePath', 'attachedLinkUrl', 'status', 'updatedAt']);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(postId) && isOwner(userId);
+      }
+
+      // 2b. Immutable verified Crypto Pay payment ledger
+      match /payments/{invoiceId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(invoiceId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+
+        allow create: if isSignedIn() &&
+          isValidId(userId) &&
+          isValidId(invoiceId) &&
+          isOwner(userId) &&
+          incoming().userId == request.auth.uid &&
+          incoming().keys().hasAll(['userId', 'invoiceId', 'itemId', 'asset', 'amount', 'status', 'createdAt']) &&
+          incoming().keys().hasOnly(['userId', 'invoiceId', 'itemId', 'asset', 'amount', 'status', 'createdAt']) &&
+          incoming().createdAt is timestamp &&
+          incoming().createdAt <= request.time &&
+          isValidCryptoPayment(incoming());
+
+        allow update, delete: if false;
+      }
+    }
+
+    // 3. Global directory of Apps & Bots (managed exclusively by verified admin)
+    match /app_bot_links/{linkId} {
+      allow get: if isSignedIn() && isValidId(linkId) && (isAdmin() || existing().active == true);
+      allow list: if isSignedIn() && (isAdmin() || existing().active == true);
+
+      allow create: if isAdmin() &&
+        isValidId(linkId) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().keys().hasAll(['ownerId', 'name', 'description', 'url', 'category', 'featured', 'active', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['ownerId', 'name', 'description', 'url', 'category', 'featured', 'active', 'createdAt', 'updatedAt']) &&
+        incoming().createdAt is timestamp &&
+        incoming().createdAt <= request.time &&
+        incoming().updatedAt is timestamp &&
+        incoming().updatedAt <= request.time &&
+        isValidAppBotLink(incoming());
+
+      allow update: if isAdmin() &&
+        isValidId(linkId) &&
+        isValidAppBotLink(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt is timestamp &&
+        incoming().updatedAt <= request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'url', 'category', 'featured', 'active', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(linkId);
+    }
+  }
+}

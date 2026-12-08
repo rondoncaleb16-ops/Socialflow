@@ -1,0 +1,24 @@
+<resources>
+    <string name="app_name">SocialFlow</string>
+    <string name="tab_publish">Publicar</string>
+    <string name="tab_history">Historial</string>
+    <string name="tab_plans">Planes</string>
+    <string name="tab_bots">Apps y Bots</string>
+    <string name="owner_badge">Propietario Ilimitado</string>
+    <string name="public_badge">Usuario Público</string>
+    <string name="composer_title_hint">Título o campaña (opcional)</string>
+    <string name="composer_caption_hint">Escribe tu publicación para redes sociales...</string>
+    <string name="composer_hashtags_hint">Hashtags (ej. #Novedades #Promo)</string>
+    <string name="publish_now">Publicar en red</string>
+    <string name="save_draft">Guardar borrador</string>
+    <string name="add_image">Adjuntar imagen</string>
+    <string name="remove_image">Quitar imagen</string>
+    <string name="attach_bot_link">Incluir enlace de App o Bot</string>
+    <string name="quota_unlimited">Publicaciones ilimitadas</string>
+    <string name="quota_reached_title">Límite mensual alcanzado</string>
+    <string name="quota_reached_body">Has usado todas las publicaciones disponibles en tu plan actual. Mejora tu plan o adquiere un paquete extra para seguir publicando.</string>
+    <string name="upgrade_plan">Ver planes y paquetes</string>
+    <string name="add_bot_link">Agregar app o bot</string>
+    <string name="open_link">Abrir enlace</string>
+    <string name="switch_account">Cambiar perfil</string>
+</resources>

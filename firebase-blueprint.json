@@ -1,0 +1,237 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Authenticated user account, subscription tier, monthly usage counter, and extra post credits.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "email": {
+          "type": "string",
+          "description": "Authenticated user email (PII, restricted to owner and admin)."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown in the creator studio header."
+        },
+        "planTier": {
+          "type": "string",
+          "enum": ["FREE", "PRO", "AGENCY", "OWNER_UNLIMITED"],
+          "description": "Active plan tier for the user."
+        },
+        "postsUsedThisMonth": {
+          "type": "integer",
+          "description": "Number of published posts counted against the monthly quota."
+        },
+        "bonusCredits": {
+          "type": "integer",
+          "description": "Additional purchased post credits."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "planTier",
+        "postsUsedThisMonth",
+        "bonusCredits",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SocialPost": {
+      "title": "SocialPost",
+      "description": "User-authored social media post or draft stored under their private user subcollection.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID matching parent user document."
+        },
+        "title": {
+          "type": "string",
+          "description": "Campaign or post title."
+        },
+        "caption": {
+          "type": "string",
+          "description": "Post text content."
+        },
+        "hashtags": {
+          "type": "string",
+          "description": "Space-separated hashtags."
+        },
+        "networks": {
+          "type": "array",
+          "description": "Target social network identifiers."
+        },
+        "attachedImagePath": {
+          "type": "string",
+          "description": "Optional local app-storage image path."
+        },
+        "attachedLinkUrl": {
+          "type": "string",
+          "description": "Optional app or bot URL included in the post."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PUBLISHED", "DRAFT"],
+          "description": "Post lifecycle state."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Update timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "caption",
+        "hashtags",
+        "networks",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AppBotLink": {
+      "title": "AppBotLink",
+      "description": "Admin-managed directory entry linking to external apps, bots, or web tools.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Admin creator UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the app or bot."
+        },
+        "description": {
+          "type": "string",
+          "description": "Short summary of what the app or bot does."
+        },
+        "url": {
+          "type": "string",
+          "description": "Target URL (https://, http://, or tg://)."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["BOT", "APP", "WEB"],
+          "description": "Link category."
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Whether the link is pinned/featured."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the link is visible to public users."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Update timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "description",
+        "url",
+        "category",
+        "featured",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CryptoPayment": {
+      "title": "CryptoPayment",
+      "description": "Immutable record of a verified Telegram Crypto Pay invoice credited to the user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID matching parent user document."
+        },
+        "invoiceId": {
+          "type": "integer",
+          "description": "Telegram Crypto Pay invoice_id."
+        },
+        "itemId": {
+          "type": "string",
+          "description": "PlanTier or CreditPack ID."
+        },
+        "asset": {
+          "type": "string",
+          "enum": ["USDT", "TON", "USDC"],
+          "description": "Crypto asset used for payment."
+        },
+        "amount": {
+          "type": "string",
+          "description": "Invoice amount string."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["paid"],
+          "description": "Verified paid status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Verification timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "invoiceId",
+        "itemId",
+        "asset",
+        "amount",
+        "status",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Per-user account, plan tier, and quota usage."
+    },
+    "/users/{userId}/posts/{postId}": {
+      "schema": { "$ref": "#/entities/SocialPost" },
+      "description": "Private user social media posts and drafts."
+    },
+    "/users/{userId}/payments/{invoiceId}": {
+      "schema": { "$ref": "#/entities/CryptoPayment" },
+      "description": "Immutable ledger of verified Crypto Pay invoices."
+    },
+    "/app_bot_links/{linkId}": {
+      "schema": { "$ref": "#/entities/AppBotLink" },
+      "description": "Directory of external apps and bots managed by the admin."
+    }
+  }
+}
