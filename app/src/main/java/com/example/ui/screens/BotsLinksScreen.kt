@@ -1,8 +1,8 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,9 +34,6 @@ import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -44,7 +41,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -55,8 +51,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -68,6 +67,9 @@ import com.example.data.model.AppBotLinkDoc
 import com.example.data.model.LinkCategory
 import com.example.data.model.UserSession
 import com.example.ui.UiState
+import com.example.ui.components.Tactile3DButton
+import com.example.ui.components.Tactile3DCard
+import com.example.ui.components.Tactile3DIconTile
 
 @Composable
 fun BotsLinksScreen(
@@ -101,13 +103,34 @@ fun BotsLinksScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Card(
+            val bannerShape = RoundedCornerShape(24.dp)
+            val lipColor = lerp(MaterialTheme.colorScheme.secondary, Color.Black, 0.55f)
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .widthIn(max = 640.dp),
-                shape = RoundedCornerShape(22.dp)
+                    .widthIn(max = 640.dp)
             ) {
-                Box(modifier = Modifier.fillMaxWidth()) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .padding(top = 6.dp)
+                        .clip(bannerShape)
+                        .background(lipColor)
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 6.dp)
+                        .shadow(elevation = 8.dp, shape = bannerShape, clip = false)
+                        .clip(bannerShape)
+                        .border(
+                            width = 1.2.dp,
+                            brush = Brush.verticalGradient(
+                                colors = listOf(Color.White.copy(alpha = 0.35f), Color.Transparent)
+                            ),
+                            shape = bannerShape
+                        )
+                ) {
                     Image(
                         painter = painterResource(id = R.drawable.img_bots_banner),
                         contentDescription = "Banner de apps y bots",
@@ -119,7 +142,7 @@ fun BotsLinksScreen(
                             .matchParentSize()
                             .background(
                                 Brush.verticalGradient(
-                                    colors = listOf(Color(0xBB0F172A), Color(0xEE0F172A))
+                                    colors = listOf(Color(0x99081832), Color(0xEB081832))
                                 )
                             )
                     )
@@ -127,11 +150,12 @@ fun BotsLinksScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
                             text = "Apps, Bots y Herramientas",
                             style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
                             color = Color.White
                         )
                         Text(
@@ -141,15 +165,17 @@ fun BotsLinksScreen(
                                 "Explora las apps y bots recomendados. Puedes abrirlos directamente o incluir su enlace en tu próxima publicación."
                             },
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.88f)
+                            color = Color.White.copy(alpha = 0.9f)
                         )
                         if (canManageLinks) {
-                            Button(
+                            Tactile3DButton(
                                 onClick = {
                                     editingLink = null
                                     showAddEditDialog = true
                                 },
-                                modifier = Modifier.testTag("add_bot_link_btn")
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("add_bot_link_btn")
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.Add,
@@ -223,29 +249,31 @@ fun BotsLinksScreen(
 
                 if (filteredLinks.isEmpty()) {
                     item {
-                        Card(
+                        Tactile3DCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .widthIn(max = 640.dp),
-                            shape = RoundedCornerShape(18.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                            cornerRadius = 20.dp,
+                            depth = 5.dp,
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            contentPadding = PaddingValues(24.dp)
                         ) {
                             Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(24.dp),
+                                modifier = Modifier.fillMaxWidth(),
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Filled.SmartToy,
+                                Tactile3DIconTile(
+                                    icon = Icons.Filled.SmartToy,
                                     contentDescription = null,
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
                                     tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(36.dp)
+                                    size = 52.dp
                                 )
                                 Text(
                                     text = "Sin enlaces registrados",
-                                    style = MaterialTheme.typography.titleMedium
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
                                 )
                                 Text(
                                     text = if (canManageLinks) {
@@ -267,50 +295,34 @@ fun BotsLinksScreen(
                             LinkCategory.APP -> Icons.Filled.Apps
                             LinkCategory.WEB -> Icons.Filled.Language
                         }
-                        Card(
+                        Tactile3DCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .widthIn(max = 640.dp)
                                 .testTag("bot_link_card_${link.id}"),
-                            shape = RoundedCornerShape(18.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = if (link.active) {
-                                    MaterialTheme.colorScheme.surface
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-                                }
-                            ),
-                            border = BorderStroke(
-                                width = if (link.featured) 1.5.dp else 1.dp,
-                                color = if (link.featured) {
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
-                                } else {
-                                    MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
-                                }
-                            )
+                            cornerRadius = 20.dp,
+                            depth = 5.dp,
+                            highlighted = link.featured,
+                            containerColor = if (link.active) {
+                                MaterialTheme.colorScheme.surface
+                            } else {
+                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
+                            },
+                            contentPadding = PaddingValues(16.dp)
                         ) {
-                            Column(
-                                modifier = Modifier.padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    Surface(
-                                        shape = RoundedCornerShape(12.dp),
-                                        color = MaterialTheme.colorScheme.tertiaryContainer,
-                                        modifier = Modifier.size(42.dp)
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Icon(
-                                                imageVector = catIcon,
-                                                contentDescription = cat.label,
-                                                tint = MaterialTheme.colorScheme.tertiary
-                                            )
-                                        }
-                                    }
+                                    Tactile3DIconTile(
+                                        icon = catIcon,
+                                        contentDescription = cat.label,
+                                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                        tint = MaterialTheme.colorScheme.tertiary,
+                                        size = 44.dp
+                                    )
 
                                     Column(modifier = Modifier.weight(1f)) {
                                         Row(
@@ -353,10 +365,12 @@ fun BotsLinksScreen(
 
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Button(
+                                    Tactile3DButton(
                                         onClick = { onOpenLink(link.url) },
+                                        depth = 4.dp,
                                         modifier = Modifier
                                             .weight(1f)
                                             .testTag("open_bot_link_${link.id}")
@@ -367,13 +381,15 @@ fun BotsLinksScreen(
                                             modifier = Modifier.size(16.dp)
                                         )
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Abrir")
+                                        Text("Abrir", maxLines = 1, softWrap = false)
                                     }
 
                                     OutlinedButton(
                                         onClick = { onAttachLinkToPost(link.url) },
+                                        shape = RoundedCornerShape(14.dp),
                                         modifier = Modifier
                                             .weight(1f)
+                                            .height(48.dp)
                                             .testTag("use_bot_in_post_${link.id}")
                                     ) {
                                         Icon(
@@ -382,7 +398,7 @@ fun BotsLinksScreen(
                                             modifier = Modifier.size(16.dp)
                                         )
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Usar en post")
+                                        Text("Usar en post", maxLines = 1, softWrap = false)
                                     }
                                 }
 
@@ -541,9 +557,10 @@ private fun AddEditBotLinkDialog(
             }
         },
         confirmButton = {
-            Button(
+            Tactile3DButton(
                 onClick = { onConfirm(name, description, url, category, featured) },
                 enabled = isValid,
+                depth = 3.dp,
                 modifier = Modifier.testTag("bot_dialog_save")
             ) {
                 Text("Guardar")

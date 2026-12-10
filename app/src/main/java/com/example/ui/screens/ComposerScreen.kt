@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,14 +32,11 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.AllInclusive
 import androidx.compose.material.icons.filled.BookmarkAdd
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.RocketLaunch
 import androidx.compose.material.icons.filled.SmartToy
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -55,8 +53,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -70,6 +70,10 @@ import com.example.data.model.AppBotLinkDoc
 import com.example.data.model.SocialNetwork
 import com.example.data.model.UserSession
 import com.example.ui.ComposerUiState
+import com.example.ui.components.Brand3DEmblem
+import com.example.ui.components.Tactile3DButton
+import com.example.ui.components.Tactile3DCard
+import com.example.ui.components.Tactile3DIconTile
 import com.example.util.ShareHelper
 import java.io.File
 
@@ -127,18 +131,15 @@ fun ComposerScreen(
         }
 
         item {
-            Card(
+            Tactile3DCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 640.dp),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+                cornerRadius = 22.dp,
+                depth = 5.dp,
+                contentPadding = PaddingValues(16.dp)
             ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -146,11 +147,13 @@ fun ComposerScreen(
                     ) {
                         Text(
                             text = "1. Redes de destino",
-                            style = MaterialTheme.typography.titleMedium
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
                         )
                         Surface(
                             shape = RoundedCornerShape(999.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.25f))
                         ) {
                             Text(
                                 text = if (session.isEffectiveUnlimited) {
@@ -159,6 +162,8 @@ fun ComposerScreen(
                                     "Máx. ${session.maxNetworksAllowed} redes"
                                 },
                                 style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                             )
                         }
@@ -173,10 +178,31 @@ fun ComposerScreen(
                             FilterChip(
                                 selected = selected,
                                 onClick = { onToggleNetwork(network) },
-                                label = { Text(network.displayName) },
+                                leadingIcon = if (selected) {
+                                    {
+                                        Icon(
+                                            imageVector = Icons.Filled.CheckCircle,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                } else null,
+                                label = {
+                                    Text(
+                                        text = network.displayName,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                    )
+                                },
+                                border = FilterChipDefaults.filterChipBorder(
+                                    enabled = true,
+                                    selected = selected,
+                                    borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+                                    selectedBorderColor = MaterialTheme.colorScheme.primary
+                                ),
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    selectedLeadingIconColor = MaterialTheme.colorScheme.primary
                                 ),
                                 modifier = Modifier.testTag("network_chip_${network.name}")
                             )
@@ -187,21 +213,19 @@ fun ComposerScreen(
         }
 
         item {
-            Card(
+            Tactile3DCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 640.dp),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+                cornerRadius = 22.dp,
+                depth = 5.dp,
+                contentPadding = PaddingValues(16.dp)
             ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
                         text = "2. Contenido de la publicación",
-                        style = MaterialTheme.typography.titleMedium
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
                     )
 
                     OutlinedTextField(
@@ -209,6 +233,7 @@ fun ComposerScreen(
                         onValueChange = onTitleChange,
                         label = { Text("Título o campaña (opcional)") },
                         singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("composer_title_input")
@@ -223,6 +248,7 @@ fun ComposerScreen(
                         label = { Text("Texto de tu publicación") },
                         minLines = 4,
                         maxLines = 8,
+                        shape = RoundedCornerShape(14.dp),
                         supportingText = {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -254,6 +280,7 @@ fun ComposerScreen(
                         label = { Text("Hashtags") },
                         placeholder = { Text("#Novedades #Promo") },
                         singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("composer_hashtags_input")
@@ -274,7 +301,12 @@ fun ComposerScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(190.dp)
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(RoundedCornerShape(16.dp))
+                                .border(
+                                    1.dp,
+                                    MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
+                                    RoundedCornerShape(16.dp)
+                                )
                         ) {
                             AsyncImage(
                                 model = File(composerState.attachedImagePath),
@@ -311,8 +343,10 @@ fun ComposerScreen(
                                     PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                                 )
                             },
+                            shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .height(48.dp)
                                 .testTag("pick_image_btn")
                         ) {
                             Icon(
@@ -329,43 +363,52 @@ fun ComposerScreen(
         }
 
         item {
-            Card(
+            Tactile3DCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 640.dp),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+                cornerRadius = 22.dp,
+                depth = 5.dp,
+                contentPadding = PaddingValues(16.dp)
             ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(
+                            modifier = Modifier.weight(1f),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Filled.SmartToy,
+                            Tactile3DIconTile(
+                                icon = Icons.Filled.SmartToy,
                                 contentDescription = "Apps y bots",
-                                tint = MaterialTheme.colorScheme.tertiary
+                                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                tint = MaterialTheme.colorScheme.tertiary,
+                                size = 36.dp
                             )
                             Text(
-                                text = "3. Enlazar App o Bot (opcional)",
-                                style = MaterialTheme.typography.titleMedium
+                                text = "3. Enlazar App o Bot",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                         if (session.isOwnerAdmin) {
                             TextButton(
                                 onClick = onManageBotsClick,
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                                 modifier = Modifier.testTag("composer_manage_bots_btn")
                             ) {
-                                Text("Gestionar")
+                                Text(
+                                    text = "Gestionar",
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    fontWeight = FontWeight.Bold
+                                )
                             }
                         }
                     }
@@ -427,12 +470,13 @@ fun ComposerScreen(
                     .widthIn(max = 640.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                OutlinedButton(
+                Tactile3DButton(
                     onClick = onSaveDraft,
                     enabled = !composerState.isSubmitting,
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                     modifier = Modifier
                         .weight(1f)
-                        .height(52.dp)
                         .testTag("save_draft_btn")
                 ) {
                     Icon(
@@ -441,18 +485,16 @@ fun ComposerScreen(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Borrador")
+                    Text("Borrador", maxLines = 1, softWrap = false)
                 }
 
-                Button(
+                Tactile3DButton(
                     onClick = onPublishNow,
                     enabled = !composerState.isSubmitting,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary
-                    ),
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier
-                        .weight(1.4f)
-                        .height(52.dp)
+                        .weight(1.35f)
                         .testTag("publish_now_btn")
                 ) {
                     Icon(
@@ -461,7 +503,7 @@ fun ComposerScreen(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Publicar ahora")
+                    Text("Publicar ahora", maxLines = 1, softWrap = false)
                 }
             }
             Spacer(modifier = Modifier.height(12.dp))
@@ -475,12 +517,31 @@ private fun StudioHeroCard(
     onUpgradeClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
-        Box(modifier = Modifier.fillMaxWidth()) {
+    val shape = RoundedCornerShape(24.dp)
+    val lipColor = lerp(MaterialTheme.colorScheme.primary, Color.Black, 0.55f)
+
+    Box(modifier = modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .padding(top = 6.dp)
+                .clip(shape)
+                .background(lipColor)
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 6.dp)
+                .shadow(elevation = 8.dp, shape = shape, clip = false)
+                .clip(shape)
+                .border(
+                    width = 1.2.dp,
+                    brush = Brush.verticalGradient(
+                        colors = listOf(Color.White.copy(alpha = 0.35f), Color.Transparent)
+                    ),
+                    shape = shape
+                )
+        ) {
             Image(
                 painter = painterResource(id = R.drawable.img_studio_hero),
                 contentDescription = "Banner de estudio SocialFlow",
@@ -492,7 +553,7 @@ private fun StudioHeroCard(
                     .matchParentSize()
                     .background(
                         Brush.verticalGradient(
-                            colors = listOf(Color(0xCC0F172A), Color(0xEE0F172A))
+                            colors = listOf(Color(0x99081832), Color(0xEB081832))
                         )
                     )
             )
@@ -504,9 +565,10 @@ private fun StudioHeroCard(
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    Brand3DEmblem(size = 44.dp)
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = if (session.isEffectiveUnlimited) {
@@ -515,12 +577,15 @@ private fun StudioHeroCard(
                                 session.planTier.title
                             },
                             style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
                             color = Color.White
                         )
                         Text(
                             text = session.email,
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.78f)
+                            color = Color.White.copy(alpha = 0.78f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     Surface(
@@ -529,7 +594,8 @@ private fun StudioHeroCard(
                             MaterialTheme.colorScheme.primary
                         } else {
                             Color.White.copy(alpha = 0.16f)
-                        }
+                        },
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.25f))
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -547,10 +613,11 @@ private fun StudioHeroCard(
                                 modifier = Modifier.size(14.dp)
                             )
                             Text(
-                                text = if (session.isEffectiveUnlimited) "Ilimitado" else "${session.remainingPosts} restantes",
+                                text = if (session.isEffectiveUnlimited) "Ilimitado" else "${session.remainingPosts} rest.",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = Color.White,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1
                             )
                         }
                     }
@@ -596,7 +663,7 @@ private fun StudioHeroCard(
                     Text(
                         text = "Publica sin límites en todas las redes y administra los enlaces a tus apps y bots.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.88f)
+                        color = Color.White.copy(alpha = 0.9f)
                     )
                 }
             }

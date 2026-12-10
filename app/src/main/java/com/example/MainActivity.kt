@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -41,9 +42,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -59,6 +62,7 @@ import com.example.ui.auth.authStateFlow
 import com.example.ui.auth.signOut
 import com.example.ui.components.AccountBadgePill
 import com.example.ui.components.AccountMenuDialog
+import com.example.ui.components.Brand3DEmblem
 import com.example.ui.components.MultiNetworkDispatchSheet
 import com.example.ui.components.QuotaLimitDialog
 import com.example.ui.screens.BotsLinksScreen
@@ -148,6 +152,7 @@ fun AuthenticatedStudio(user: FirebaseUser) {
     val selectedCryptoAsset by viewModel.selectedCryptoAsset.collectAsStateWithLifecycle()
     val pendingInvoice by viewModel.pendingInvoice.collectAsStateWithLifecycle()
     val isProcessingPayment by viewModel.isProcessingPayment.collectAsStateWithLifecycle()
+    val ownerTestCryptoCheckout by viewModel.ownerTestCryptoCheckout.collectAsStateWithLifecycle()
 
     var currentTab by remember { mutableStateOf(AppTab.PUBLISH) }
     var showAccountMenu by remember { mutableStateOf(false) }
@@ -196,10 +201,17 @@ fun AuthenticatedStudio(user: FirebaseUser) {
                         containerColor = MaterialTheme.colorScheme.background
                     ),
                     title = {
-                        Text(
-                            text = "SocialFlow",
-                            style = MaterialTheme.typography.headlineSmall
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Brand3DEmblem(size = 34.dp)
+                            Text(
+                                text = "SocialFlow",
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
                     },
                     actions = {
                         AccountBadgePill(
@@ -212,7 +224,7 @@ fun AuthenticatedStudio(user: FirebaseUser) {
             },
             bottomBar = {
                 if (!useRail) {
-                    NavigationBar {
+                    NavigationBar(tonalElevation = 8.dp) {
                         AppTab.entries.forEach { tab ->
                             val selected = currentTab == tab
                             val (selectedIcon, unselectedIcon) = tabIcons(tab)
@@ -290,6 +302,11 @@ fun AuthenticatedStudio(user: FirebaseUser) {
                             },
                             onQuickShare = { network, text, imagePath ->
                                 ShareHelper.shareToNetwork(context, network, text, imagePath)
+                                    .onSuccess { msg ->
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar(msg)
+                                        }
+                                    }
                                     .onFailure {
                                         scope.launch {
                                             snackbarHostState.showSnackbar("No se pudo abrir el selector de compartir.")
@@ -308,6 +325,9 @@ fun AuthenticatedStudio(user: FirebaseUser) {
                             selectedCryptoAsset = selectedCryptoAsset,
                             pendingInvoice = pendingInvoice,
                             isProcessingPayment = isProcessingPayment,
+                            ownerTestCryptoCheckout = ownerTestCryptoCheckout,
+                            onToggleOwnerTestCryptoCheckout = viewModel::toggleOwnerTestCryptoCheckout,
+                            onTogglePublicPreview = viewModel::togglePublicPreviewMode,
                             onSelectCryptoAsset = viewModel::selectCryptoAsset,
                             onActivatePlan = viewModel::activatePlan,
                             onPurchasePack = viewModel::purchaseCreditPack,

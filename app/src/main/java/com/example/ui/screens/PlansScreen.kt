@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -25,21 +24,22 @@ import androidx.compose.material.icons.filled.AllInclusive
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CurrencyBitcoin
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -53,6 +53,9 @@ import com.example.data.model.CryptoAsset
 import com.example.data.model.PendingCryptoInvoice
 import com.example.data.model.PlanTier
 import com.example.data.model.UserSession
+import com.example.ui.components.Tactile3DButton
+import com.example.ui.components.Tactile3DCard
+import com.example.ui.components.Tactile3DIconTile
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -62,6 +65,9 @@ fun PlansScreen(
     selectedCryptoAsset: CryptoAsset,
     pendingInvoice: PendingCryptoInvoice?,
     isProcessingPayment: Boolean,
+    ownerTestCryptoCheckout: Boolean,
+    onToggleOwnerTestCryptoCheckout: () -> Unit,
+    onTogglePublicPreview: () -> Unit,
     onSelectCryptoAsset: (CryptoAsset) -> Unit,
     onActivatePlan: (PlanTier) -> Unit,
     onPurchasePack: (CreditPack) -> Unit,
@@ -77,92 +83,189 @@ fun PlansScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            Card(
+            Tactile3DCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 640.dp),
-                shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = if (session.isEffectiveUnlimited) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surface
-                    }
-                ),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+                cornerRadius = 22.dp,
+                depth = 5.dp,
+                containerColor = if (session.isEffectiveUnlimited) {
+                    MaterialTheme.colorScheme.primaryContainer
+                } else {
+                    MaterialTheme.colorScheme.surface
+                },
+                highlighted = session.isEffectiveUnlimited,
+                contentPadding = PaddingValues(18.dp)
             ) {
-                Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = if (session.isEffectiveUnlimited) {
-                                Icons.Filled.AllInclusive
-                            } else {
-                                Icons.Filled.WorkspacePremium
-                            },
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
+                    Tactile3DIconTile(
+                        icon = if (session.isEffectiveUnlimited) {
+                            Icons.Filled.AllInclusive
+                        } else {
+                            Icons.Filled.WorkspacePremium
+                        },
+                        contentDescription = null,
+                        containerColor = if (session.isEffectiveUnlimited) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.primaryContainer
+                        },
+                        tint = if (session.isEffectiveUnlimited) {
+                            MaterialTheme.colorScheme.onPrimary
+                        } else {
+                            MaterialTheme.colorScheme.primary
+                        }
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Tu estado actual: ${session.planTier.title}",
-                            style = MaterialTheme.typography.titleLarge
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = if (session.isEffectiveUnlimited) {
+                                "Cuenta Propietario (${session.email}) con publicaciones ilimitadas y gestión total."
+                            } else {
+                                "Disponibles: ${session.remainingPosts} publicaciones (${session.postsUsedThisMonth} usadas de ${session.planTier.monthlyQuota} + ${session.bonusCredits} extras)."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-
-                    Text(
-                        text = if (session.isEffectiveUnlimited) {
-                            "Tu cuenta de administrador (${session.email}) tiene publicaciones ilimitadas, todas las redes habilitadas y gestión exclusiva de apps y bots."
-                        } else {
-                            "Disponibles: ${session.remainingPosts} publicaciones (${session.postsUsedThisMonth} usadas de ${session.planTier.monthlyQuota} del plan + ${session.bonusCredits} extras)."
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
                 }
             }
         }
 
-        if (!session.isEffectiveUnlimited) {
+        if (session.isOwnerAdmin) {
             item {
-                Card(
+                Tactile3DCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .widthIn(max = 640.dp),
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-                    ),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.28f))
+                    cornerRadius = 20.dp,
+                    depth = 5.dp,
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
+                    accentColor = MaterialTheme.colorScheme.secondary,
+                    contentPadding = PaddingValues(16.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(
+                            text = "Controles de prueba del Propietario",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Row(
+                                modifier = Modifier.weight(1f),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Filled.CurrencyBitcoin,
+                                Tactile3DIconTile(
+                                    icon = Icons.Filled.Visibility,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
+                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    tint = MaterialTheme.colorScheme.secondary,
+                                    size = 38.dp
                                 )
-                                Text(
-                                    text = "Pagos con Crypto Pay (@CryptoBot)",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
+                                Column {
+                                    Text(
+                                        text = "Vista usuario público",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        text = "Simula límites de publicaciones y cambia de plan libremente",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
+                            Switch(
+                                checked = session.isPreviewingPublicMode,
+                                onCheckedChange = { onTogglePublicPreview() },
+                                modifier = Modifier.testTag("plans_public_preview_switch")
+                            )
+                        }
+
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Tactile3DIconTile(
+                                    icon = Icons.Filled.Science,
+                                    contentDescription = null,
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    size = 38.dp
+                                )
+                                Column {
+                                    Text(
+                                        text = "Probar cobros con @CryptoBot",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        text = "Actívalo para generar facturas reales en Telegram al tocar los botones",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            Switch(
+                                checked = ownerTestCryptoCheckout,
+                                onCheckedChange = { onToggleOwnerTestCryptoCheckout() },
+                                modifier = Modifier.testTag("owner_test_crypto_switch")
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (!session.isEffectiveUnlimited || ownerTestCryptoCheckout) {
+            item {
+                Tactile3DCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 640.dp),
+                    cornerRadius = 18.dp,
+                    depth = 5.dp,
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
+                    contentPadding = PaddingValues(16.dp)
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Tactile3DIconTile(
+                                icon = Icons.Filled.CurrencyBitcoin,
+                                contentDescription = null,
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                tint = MaterialTheme.colorScheme.primary,
+                                size = 38.dp
+                            )
+                            Text(
+                                text = "Pagos con Crypto Pay (@CryptoBot)",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
 
                         Text(
@@ -176,16 +279,26 @@ fun PlansScreen(
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             CryptoAsset.entries.forEach { asset ->
+                                val isSelected = selectedCryptoAsset == asset
                                 FilterChip(
-                                    selected = selectedCryptoAsset == asset,
+                                    selected = isSelected,
                                     onClick = { onSelectCryptoAsset(asset) },
-                                    label = { Text(asset.label) },
+                                    label = {
+                                        Text(
+                                            text = asset.label,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                        )
+                                    },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                    ),
                                     modifier = Modifier.testTag("crypto_asset_${asset.code}")
                                 )
                             }
                         }
 
-                        if (!isCryptoPayConfigured && !session.isPreviewingPublicMode) {
+                        if (!isCryptoPayConfigured && (!session.isPreviewingPublicMode || ownerTestCryptoCheckout)) {
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
                                 color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f),
@@ -203,7 +316,7 @@ fun PlansScreen(
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Text(
-                                        text = "Servidor de pagos pendiente: agrega CRYPTO_PAY_BACKEND_URL (tu enlace *.workers.dev de Cloudflare) en el panel Secrets de AI Studio.",
+                                        text = "Servidor de pagos pendiente: agrega CRYPTO_PAY_BACKEND_URL en el panel Secrets de AI Studio.",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onErrorContainer
                                     )
@@ -241,25 +354,16 @@ fun PlansScreen(
         val publicTiers = listOf(PlanTier.FREE, PlanTier.PRO, PlanTier.AGENCY)
         items(publicTiers, key = { it.id }) { tier ->
             val isCurrent = !session.isEffectiveUnlimited && session.planTier == tier
-            Card(
+            Tactile3DCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 640.dp),
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(
-                    width = if (isCurrent) 2.dp else 1.dp,
-                    color = if (isCurrent) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
-                    }
-                )
+                cornerRadius = 20.dp,
+                depth = 5.dp,
+                highlighted = isCurrent,
+                contentPadding = PaddingValues(16.dp)
             ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -289,43 +393,43 @@ fun PlansScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
-                    if (!session.isEffectiveUnlimited) {
-                        if (isCurrent) {
-                            OutlinedButton(
-                                onClick = {},
-                                enabled = false,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.CheckCircle,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Plan activo")
-                            }
-                        } else {
-                            Button(
-                                onClick = { onActivatePlan(tier) },
-                                enabled = !isProcessingPayment,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (tier == PlanTier.FREE) {
-                                        MaterialTheme.colorScheme.secondary
-                                    } else {
-                                        MaterialTheme.colorScheme.primary
-                                    }
-                                ),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("activate_plan_${tier.id}")
-                            ) {
-                                val buttonLabel = when {
-                                    tier == PlanTier.FREE -> "Cambiar a Gratuito"
-                                    session.isPreviewingPublicMode -> "Probar ${tier.title} (Vista previa)"
-                                    else -> "Pagar ${tier.usdAmount} USD con CryptoBot (${selectedCryptoAsset.code})"
-                                }
-                                Text(buttonLabel)
-                            }
+                    if (isCurrent) {
+                        OutlinedButton(
+                            onClick = {},
+                            enabled = false,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.CheckCircle,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Plan activo")
+                        }
+                    } else {
+                        val buttonColor = when {
+                            tier == PlanTier.FREE -> MaterialTheme.colorScheme.secondary
+                            tier == PlanTier.AGENCY -> MaterialTheme.colorScheme.tertiary
+                            else -> MaterialTheme.colorScheme.primary
+                        }
+                        val buttonLabel = when {
+                            tier == PlanTier.FREE && session.isEffectiveUnlimited -> "Info Plan Gratuito"
+                            tier == PlanTier.FREE -> "Cambiar a Gratuito"
+                            ownerTestCryptoCheckout -> "Probar ${tier.usdAmount} USD con CryptoBot (${selectedCryptoAsset.code})"
+                            session.isPreviewingPublicMode -> "Probar ${tier.title} (Vista previa)"
+                            session.isEffectiveUnlimited -> "Incluido • Tocar para probar"
+                            else -> "Pagar ${tier.usdAmount} USD con CryptoBot (${selectedCryptoAsset.code})"
+                        }
+                        Tactile3DButton(
+                            onClick = { onActivatePlan(tier) },
+                            enabled = !isProcessingPayment,
+                            containerColor = buttonColor,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("activate_plan_${tier.id}")
+                        ) {
+                            Text(buttonLabel)
                         }
                     }
                 }
@@ -352,25 +456,28 @@ fun PlansScreen(
         }
 
         items(CreditPack.entries, key = { it.id }) { pack ->
-            Card(
+            Tactile3DCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 640.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+                cornerRadius = 18.dp,
+                depth = 5.dp,
+                contentPadding = PaddingValues(16.dp)
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 10.dp)
+                    ) {
                         Text(
                             text = pack.title,
-                            style = MaterialTheme.typography.titleMedium
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
                         )
                         Text(
                             text = "Pago único vía @CryptoBot • ${pack.priceLabel}",
@@ -378,9 +485,11 @@ fun PlansScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    Button(
+                    Tactile3DButton(
                         onClick = { onPurchasePack(pack) },
-                        enabled = !session.isEffectiveUnlimited && !isProcessingPayment,
+                        enabled = !isProcessingPayment,
+                        depth = 4.dp,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                         modifier = Modifier.testTag("buy_pack_${pack.id}")
                     ) {
                         Icon(
@@ -396,15 +505,16 @@ fun PlansScreen(
         }
 
         item {
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant,
+            Tactile3DCard(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .widthIn(max = 640.dp)
+                    .widthIn(max = 640.dp),
+                cornerRadius = 16.dp,
+                depth = 4.dp,
+                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                contentPadding = PaddingValues(14.dp)
             ) {
                 Row(
-                    modifier = Modifier.padding(14.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.Top
                 ) {
@@ -447,9 +557,10 @@ private fun PendingCryptoInvoiceDialog(
     AlertDialog(
         onDismissRequest = { if (!isVerifying) onDismiss() },
         icon = {
-            Icon(
-                imageVector = Icons.Filled.CurrencyBitcoin,
+            Tactile3DIconTile(
+                icon = Icons.Filled.CurrencyBitcoin,
                 contentDescription = null,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
                 tint = MaterialTheme.colorScheme.primary
             )
         },
@@ -461,15 +572,13 @@ private fun PendingCryptoInvoiceDialog(
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
-                    modifier = Modifier.fillMaxWidth()
+                Tactile3DCard(
+                    cornerRadius = 14.dp,
+                    depth = 3.dp,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                    contentPadding = PaddingValues(12.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
                             text = invoice.itemTitle,
                             style = MaterialTheme.typography.titleMedium,
@@ -490,7 +599,7 @@ private fun PendingCryptoInvoiceDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                Button(
+                Tactile3DButton(
                     onClick = onOpenInvoiceUrl,
                     enabled = !isVerifying,
                     modifier = Modifier

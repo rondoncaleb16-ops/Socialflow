@@ -100,6 +100,9 @@ class SocialFlowViewModel(
     private val _isPreviewingPublic = MutableStateFlow(false)
     val isPreviewingPublic: StateFlow<Boolean> = _isPreviewingPublic.asStateFlow()
 
+    private val _ownerTestCryptoCheckout = MutableStateFlow(false)
+    val ownerTestCryptoCheckout: StateFlow<Boolean> = _ownerTestCryptoCheckout.asStateFlow()
+
     private val _previewPlanTier = MutableStateFlow(PlanTier.FREE)
     private val _previewUsedCount = MutableStateFlow(0)
     private val _previewBonusCredits = MutableStateFlow(0)
@@ -227,6 +230,23 @@ class SocialFlowViewModel(
             _events.emit(
                 UiEvent.ShowMessage(
                     if (next) "Vista previa de usuario público activada" else "Modo Propietario Ilimitado restaurado"
+                )
+            )
+        }
+    }
+
+    fun toggleOwnerTestCryptoCheckout() {
+        if (!isVerifiedAdmin) return
+        val next = !_ownerTestCryptoCheckout.value
+        _ownerTestCryptoCheckout.value = next
+        viewModelScope.launch {
+            _events.emit(
+                UiEvent.ShowMessage(
+                    if (next) {
+                        "Modo prueba @CryptoBot activo: toca cualquier plan o paquete para generar una factura real."
+                    } else {
+                        "Modo prueba @CryptoBot desactivado."
+                    }
                 )
             )
         }
@@ -433,13 +453,50 @@ class SocialFlowViewModel(
     fun activatePlan(tier: PlanTier) {
         val session = userSession.value
         if (session.isPreviewingPublicMode) {
+            if (isVerifiedAdmin && _ownerTestCryptoCheckout.value && tier != PlanTier.FREE) {
+                startCryptoPayCheckout(
+                    itemId = tier.id,
+                    itemTitle = tier.title,
+                    isPlanUpgrade = true,
+                    usdAmount = tier.usdAmount
+                )
+                return
+            }
             _previewPlanTier.value = tier
             viewModelScope.launch {
                 _events.emit(UiEvent.ShowMessage("Vista previa actualizada a ${tier.title}."))
             }
             return
         }
-        if (session.isEffectiveUnlimited) return
+        if (session.isEffectiveUnlimited) {
+            if (_ownerTestCryptoCheckout.value) {
+                if (tier == PlanTier.FREE) {
+                    viewModelScope.launch {
+                        _events.emit(
+                            UiEvent.ShowMessage(
+                                "En modo Propietario puedes generar facturas reales tocando Creador Pro, Agencia Pro o un paquete de créditos."
+                            )
+                        )
+                    }
+                } else {
+                    startCryptoPayCheckout(
+                        itemId = tier.id,
+                        itemTitle = tier.title,
+                        isPlanUpgrade = true,
+                        usdAmount = tier.usdAmount
+                    )
+                }
+            } else {
+                viewModelScope.launch {
+                    _events.emit(
+                        UiEvent.ShowMessage(
+                            "Tu cuenta Propietario es Ilimitada. Activa 'Probar cobros @CryptoBot' o 'Vista usuario público' arriba para probar."
+                        )
+                    )
+                }
+            }
+            return
+        }
 
         if (tier == PlanTier.FREE) {
             viewModelScope.launch {
@@ -463,13 +520,40 @@ class SocialFlowViewModel(
     fun purchaseCreditPack(pack: CreditPack) {
         val session = userSession.value
         if (session.isPreviewingPublicMode) {
+            if (isVerifiedAdmin && _ownerTestCryptoCheckout.value) {
+                startCryptoPayCheckout(
+                    itemId = pack.id,
+                    itemTitle = pack.title,
+                    isPlanUpgrade = false,
+                    usdAmount = pack.usdAmount
+                )
+                return
+            }
             _previewBonusCredits.update { it + pack.extraPosts }
             viewModelScope.launch {
                 _events.emit(UiEvent.ShowMessage("Vista previa: +${pack.extraPosts} publicaciones agregadas."))
             }
             return
         }
-        if (session.isEffectiveUnlimited) return
+        if (session.isEffectiveUnlimited) {
+            if (_ownerTestCryptoCheckout.value) {
+                startCryptoPayCheckout(
+                    itemId = pack.id,
+                    itemTitle = pack.title,
+                    isPlanUpgrade = false,
+                    usdAmount = pack.usdAmount
+                )
+            } else {
+                viewModelScope.launch {
+                    _events.emit(
+                        UiEvent.ShowMessage(
+                            "Tu cuenta Propietario es Ilimitada. Activa 'Probar cobros @CryptoBot' o 'Vista usuario público' arriba para probar."
+                        )
+                    )
+                }
+            }
+            return
+        }
 
         startCryptoPayCheckout(
             itemId = pack.id,
@@ -548,14 +632,25 @@ class SocialFlowViewModel(
                                 itemId = verifiedItemId,
                                 isPlanUpgrade = verifiedIsPlanUpgrade,
                                 asset = paidAsset,
-                                amount = verifiedAmount
+                                amount = verifiedAmount,
+                                preserveOwnerTier = isVerifiedAdmin
                             ).onSuccess {
+                                if (isVerifiedAdmin && _isPreviewingPublic.value) {
+                                    if (verifiedIsPlanUpgrade) {
+                                        _previewPlanTier.value = PlanTier.fromId(verifiedItemId)
+                                    } else {
+                                        CreditPack.entries.firstOrNull { it.id == verifiedItemId }?.let { pack ->
+                                            _previewBonusCredits.update { it + pack.extraPosts }
+                                        }
+                                    }
+                                }
                                 _pendingInvoice.value = null
-                                _events.emit(
-                                    UiEvent.ShowMessage(
-                                        "Pago confirmado ($verifiedAmount USD en $paidAsset). ¡${pending.itemTitle} activado!"
-                                    )
-                                )
+                                val successText = if (isVerifiedAdmin && !_isPreviewingPublic.value) {
+                                    "Pago de prueba confirmado ($verifiedAmount USD en $paidAsset). Tu cuenta sigue Ilimitada."
+                                } else {
+                                    "Pago confirmado ($verifiedAmount USD en $paidAsset). ¡${pending.itemTitle} activado!"
+                                }
+                                _events.emit(UiEvent.ShowMessage(successText))
                             }.onFailure { err ->
                                 val msg = err.localizedMessage ?: "No se pudo acreditar el pago en Firestore."
                                 if (msg.contains("anteriormente", ignoreCase = true)) {

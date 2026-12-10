@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,9 +24,6 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Link
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -51,10 +47,12 @@ import com.example.data.model.SocialNetwork
 import com.example.data.model.SocialPostDoc
 import com.example.ui.HistoryFilter
 import com.example.ui.UiState
+import com.example.ui.components.Tactile3DButton
+import com.example.ui.components.Tactile3DCard
+import com.example.ui.components.Tactile3DIconTile
 import com.example.util.ShareHelper
 import java.io.File
 import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -126,39 +124,43 @@ fun HistoryScreen(
                             .padding(24.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                            modifier = Modifier.widthIn(max = 360.dp)
+                        Tactile3DCard(
+                            modifier = Modifier.widthIn(max = 380.dp),
+                            cornerRadius = 22.dp,
+                            depth = 5.dp,
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            contentPadding = PaddingValues(24.dp)
                         ) {
-                            Surface(
-                                shape = RoundedCornerShape(20.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant,
-                                modifier = Modifier.size(64.dp)
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Filled.History,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(32.dp)
-                                    )
+                                Tactile3DIconTile(
+                                    icon = Icons.Filled.History,
+                                    contentDescription = null,
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    size = 64.dp
+                                )
+                                Text(
+                                    text = "Sin publicaciones todavía",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "Aquí aparecerán tus borradores y publicaciones enviadas a redes sociales.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Tactile3DButton(
+                                    onClick = onCreateFirstClick,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("history_create_first_btn")
+                                ) {
+                                    Text("Crear publicación")
                                 }
-                            }
-                            Text(
-                                text = "Sin publicaciones todavía",
-                                style = MaterialTheme.typography.titleLarge
-                            )
-                            Text(
-                                text = "Aquí aparecerán tus borradores y publicaciones enviadas a redes sociales.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Button(
-                                onClick = onCreateFirstClick,
-                                modifier = Modifier.testTag("history_create_first_btn")
-                            ) {
-                                Text("Crear publicación")
                             }
                         }
                     }
@@ -167,7 +169,7 @@ fun HistoryScreen(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         items(filteredPosts, key = { it.id }) { post ->
                             val isDraft = post.status == PostStatus.DRAFT.id
@@ -178,22 +180,16 @@ fun HistoryScreen(
                                 SimpleDateFormat("dd MMM, HH:mm", Locale.getDefault()).format(date)
                             } ?: "Reciente"
 
-                            Card(
+                            Tactile3DCard(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .widthIn(max = 640.dp)
                                     .testTag("history_post_card_${post.id}"),
-                                shape = RoundedCornerShape(18.dp),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                border = BorderStroke(
-                                    1.dp,
-                                    MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
-                                )
+                                cornerRadius = 20.dp,
+                                depth = 5.dp,
+                                contentPadding = PaddingValues(16.dp)
                             ) {
-                                Column(
-                                    modifier = Modifier.padding(16.dp),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -203,6 +199,7 @@ fun HistoryScreen(
                                             Text(
                                                 text = post.title,
                                                 style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.Bold,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
@@ -309,8 +306,10 @@ fun HistoryScreen(
                                     ) {
                                         OutlinedButton(
                                             onClick = { onReuseOrEdit(post, isDraft) },
+                                            shape = RoundedCornerShape(14.dp),
                                             modifier = Modifier
                                                 .weight(1f)
+                                                .height(48.dp)
                                                 .testTag("edit_post_${post.id}")
                                         ) {
                                             Icon(
@@ -319,10 +318,14 @@ fun HistoryScreen(
                                                 modifier = Modifier.size(16.dp)
                                             )
                                             Spacer(modifier = Modifier.width(6.dp))
-                                            Text(if (isDraft) "Editar" else "Reutilizar")
+                                            Text(
+                                                text = if (isDraft) "Editar" else "Reutilizar",
+                                                maxLines = 1,
+                                                softWrap = false
+                                            )
                                         }
 
-                                        Button(
+                                        Tactile3DButton(
                                             onClick = {
                                                 val formatted = ShareHelper.buildFormattedPostText(
                                                     post.caption,
@@ -335,6 +338,7 @@ fun HistoryScreen(
                                                     post.attachedImagePath
                                                 )
                                             },
+                                            depth = 4.dp,
                                             modifier = Modifier
                                                 .weight(1f)
                                                 .testTag("reshare_post_${post.id}")
@@ -345,7 +349,7 @@ fun HistoryScreen(
                                                 modifier = Modifier.size(16.dp)
                                             )
                                             Spacer(modifier = Modifier.width(6.dp))
-                                            Text("Compartir")
+                                            Text("Compartir", maxLines = 1, softWrap = false)
                                         }
 
                                         IconButton(

@@ -322,7 +322,8 @@ class SocialRepository(
         itemId: String,
         isPlanUpgrade: Boolean,
         asset: String,
-        amount: String
+        amount: String,
+        preserveOwnerTier: Boolean = false
     ): Result<Unit> {
         val paymentDocPath = "users/$userId/payments/$invoiceId"
         return try {
@@ -354,14 +355,16 @@ class SocialRepository(
             if (isPlanUpgrade) {
                 val tier = PlanTier.fromId(itemId)
                 require(tier != PlanTier.OWNER_UNLIMITED) { "Cannot self-assign owner plan." }
-                batch.update(
-                    userRef,
-                    mapOf(
-                        "planTier" to tier.id,
-                        "updatedAt" to FieldValue.serverTimestamp()
+                if (!preserveOwnerTier) {
+                    batch.update(
+                        userRef,
+                        mapOf(
+                            "planTier" to tier.id,
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
                     )
-                )
-            } else {
+                }
+            } else if (!preserveOwnerTier) {
                 val pack = CreditPack.entries.firstOrNull { it.id == itemId }
                     ?: throw IllegalArgumentException("Paquete desconocido: $itemId")
                 batch.update(
